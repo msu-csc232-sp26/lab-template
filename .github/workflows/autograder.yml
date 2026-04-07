@@ -1,0 +1,31 @@
+name: Auto Grader
+on: [ push ]
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5.0.1
+
+      - name: Cache build
+        uses: actions/cache@v5
+        with:
+          path: build
+          key: ${{ runner.os }}-cmake-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build -j 2
+
+      - name: Test
+        run: |
+          for t in task1 task2 task3; do
+            ctest --test-dir build -R $t --output-junit build/$t.xml
+          done
+
+      - name: Grade
+        run: python3 scripts/grade.py
+        env:
+          COMMIT_TIME: ${{ github.event.head_commit.timestamp }}
