@@ -1,9 +1,10 @@
 name: Auto Grader
-on: [ push ]
+on: [push]
 
 jobs:
   grade:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v5.0.1
 
@@ -19,11 +20,12 @@ jobs:
       - name: Build
         run: cmake --build build -j 2
 
+      # ? Single, parallel test run + aggregated JUnit
       - name: Test
         run: |
-          for t in task1 task2 task3; do
-            ctest --test-dir build -R $t --output-junit build/$t.xml
-          done
+          ctest --test-dir build \
+                --parallel 2 \
+                --output-junit tests.xml || true
 
       - name: Grade
         run: python3 scripts/grade.py

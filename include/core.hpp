@@ -1,2 +1,3 @@
 #pragma once
-auto add( int lhs, int rhs ) -> int;
+
+/* Core functionality - Put any template code inlined here */
