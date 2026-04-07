@@ -16,7 +16,7 @@ jobs:
       # Checkout (shallow is fine)
       # ----------------------------------------
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5.0.1
 
       # ----------------------------------------
       # Sanity-check tools already on runner
