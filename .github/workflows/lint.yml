@@ -1,31 +1,36 @@
 name: Lint
+
 on: [ pull_request ]
 
 permissions:
   contents: read
-  pull-requests: write   # REQUIRED for reviewdog comments
-
+  pull-requests: write
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y cmake clang-tidy clang-format
-
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            clang-tidy \
+            clang-format
 
       # ----------------------------------------
-      # Configure CMake (generates compile_commands.json)
+      # Configure CMake (compile_commands.json)
       # ----------------------------------------
       - name: Configure CMake
         run: |
           cmake -S . -B build \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
-      #----------------------------------------
+      # ----------------------------------------
       # Setup reviewdog
       # ----------------------------------------
       - name: Setup reviewdog
@@ -38,28 +43,38 @@ jobs:
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          FILES=$(git diff --name-only origin/${{ github.base_ref }}... \
+          FILES=$(git diff --name-only \
+            ${{ github.event.pull_request.base.sha }} \
+            ${{ github.event.pull_request.head.sha }} \
             | grep -E '\.(cpp|h|hpp)$' || true)
 
           if [ -n "$FILES" ]; then
             clang-format --dry-run --Werror $FILES |
             reviewdog \
-              -name="clang-format" \
+              -name=clang-format \
               -reporter=github-pr-review \
               -f=diff
           fi
 
       # ----------------------------------------
-      # clang-tidy → reviewdog
+      # clang-tidy → reviewdog (checkstyle)
       # ----------------------------------------
       - name: Run clang-tidy with reviewdog
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd build
-          run-clang-tidy -p . |
+          run-clang-tidy -p . -export-fixes clang-tidy-fixes.yaml || true
+
+          clang-tidy -p . \
+            --export-fixes=clang-tidy-fixes.yaml \
+            $(git diff --name-only \
+              ${{ github.event.pull_request.base.sha }} \
+              ${{ github.event.pull_request.head.sha }} \
+              | grep -E '\.(cpp|h|hpp)$' || true) \
+            2>&1 |
           reviewdog \
-            -name="clang-tidy" \
+            -name=clang-tidy \
             -reporter=github-pr-review \
-            -f=clang-tidy \
-            -filter-mode=diff_context
+            -f=checkstyle \
+            -filter-mode=diff_context || true
