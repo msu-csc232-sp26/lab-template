@@ -1,0 +1,9 @@
+{
+  "tasks": [
+    "task1",
+    "task2",
+    "task3"
+  ],
+  "points_per_task": 10,
+  "due_date": "2026-04-10T23:59:59"
+}
