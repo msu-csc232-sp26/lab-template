@@ -33,12 +33,12 @@ for t in tasks:
 pen = 0
 ct = os.environ.get("COMMIT_TIME")
 if ct:
-    d1 = datetime.datetime.fromisoformat(due)
-    d2 = datetime.datetime.fromisoformat(ct.replace("Z", ""))
+    d1 = datetime.datetime.fromisoformat(due).replace(tzinfo=datetime.timezone.utc)
+    d2 = datetime.datetime.fromisoformat(ct.replace("Z", "")).replace(tzinfo=datetime.timezone.utc)
     h = (d2 - d1).total_seconds() / 3600
-    if h > 0 and h <= 24:
+    if 0 < h <= 24:
         pen = int(0.2 * maxp)
-    elif h > 24 and h <= 48:
+    elif 24 < h <= 48:
         pen = int(0.4 * maxp)
     elif h > 48:
         pen = maxp
