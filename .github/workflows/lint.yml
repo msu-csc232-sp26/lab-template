@@ -1,6 +1,7 @@
-name: Lint
+name: Lint (Classroom Safe)
 
-on: [ pull_request ]
+on:
+  pull_request:
 
 permissions:
   contents: read
@@ -8,22 +9,28 @@ permissions:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
+      # ----------------------------------------
+      # Checkout (shallow is fine)
+      # ----------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install tools
+      # ----------------------------------------
+      # Sanity-check tools already on runner
+      # (Avoids apt-get, saves ~30s)
+      # ----------------------------------------
+      - name: Check tool versions
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            cmake \
-            clang-tidy \
-            clang-format
+          cmake --version
+          clang-format --version
+          clang-tidy --version
 
       # ----------------------------------------
       # Configure CMake (compile_commands.json)
+      # Very fast since we don't build
       # ----------------------------------------
       - name: Configure CMake
         run: |
@@ -37,9 +44,9 @@ jobs:
         uses: reviewdog/action-setup@v1
 
       # ----------------------------------------
-      # clang-format → reviewdog
+      # clang-format (changed files only, always-on)
       # ----------------------------------------
-      - name: Run clang-format with reviewdog
+      - name: clang-format (PR files)
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -48,33 +55,40 @@ jobs:
             ${{ github.event.pull_request.head.sha }} \
             | grep -E '\.(cpp|h|hpp)$' || true)
 
-          if [ -n "$FILES" ]; then
-            clang-format --dry-run --Werror $FILES |
-            reviewdog \
-              -name=clang-format \
-              -reporter=github-pr-review \
-              -f=diff
+          if [ -z "$FILES" ]; then
+            echo "No C++ files changed, skipping clang-format."
+            exit 0
           fi
 
+          clang-format --dry-run --Werror $FILES |
+          reviewdog \
+            -name=clang-format \
+            -reporter=github-pr-review \
+            -f=diff
+
       # ----------------------------------------
-      # clang-tidy → reviewdog (checkstyle)
+      # clang-tidy (ONLY if C++ files changed)
       # ----------------------------------------
-      - name: Run clang-tidy with reviewdog
+      - name: clang-tidy (changed files only)
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd build
-          run-clang-tidy -p . -export-fixes clang-tidy-fixes.yaml || true
+          FILES=$(git diff --name-only \
+            ${{ github.event.pull_request.base.sha }} \
+            ${{ github.event.pull_request.head.sha }} \
+            | grep -E '\.(cpp|h|hpp)$' || true)
 
-          clang-tidy -p . \
-            --export-fixes=clang-tidy-fixes.yaml \
-            $(git diff --name-only \
-              ${{ github.event.pull_request.base.sha }} \
-              ${{ github.event.pull_request.head.sha }} \
-              | grep -E '\.(cpp|h|hpp)$' || true) \
-            2>&1 |
-          reviewdog \
-            -name=clang-tidy \
-            -reporter=github-pr-review \
-            -f=checkstyle \
-            -filter-mode=diff_context || true
+          if [ -z "$FILES" ]; then
+            echo "No C++ files changed, skipping clang-tidy."
+            exit 0
+          fi
+
+          cd build
+          clang-tidy $FILES -p . \
+            -quiet \
+            -checks='bugprone-*,performance-*,readability-*,modernize-*' \
+            2>&1 | reviewdog \
+              -name=clang-tidy \
+              -reporter=github-pr-review \
+              -f=clang-diagnostic \
+              -filter-mode=diff_context
