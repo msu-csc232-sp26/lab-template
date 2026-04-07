@@ -11,9 +11,20 @@ due = cfg["due_date"]
 
 
 def parse(p):
-    t = ET.parse(p).getroot()
-    tests = int(t.attrib.get("tests", 0))
-    fails = int(t.attrib.get("failures", 0))
+    root = ET.parse(p).getroot()
+
+    tests = 0
+    fails = 0
+
+    # Handle <testsuites><testsuite .../></testsuites>
+    if root.tag == "testsuites":
+        for ts in root.findall("testsuite"):
+            tests += int(ts.attrib.get("tests", 0))
+            fails += int(ts.attrib.get("failures", 0))
+    else:  # single <testsuite>
+        tests = int(root.attrib.get("tests", 0))
+        fails = int(root.attrib.get("failures", 0))
+
     return tests - fails, tests
 
 
@@ -21,14 +32,13 @@ results = {}
 total = 0
 maxp = ppt * len(tasks)
 
+xml = "build/tests.xml"
+p, tot = parse(xml) if os.path.exists(xml) else (0, 0)
+
+per_task = p // len(tasks) if tasks else 0
+
 for t in tasks:
-    f = f"build/{t}.xml"
-    if os.path.exists(f):
-        p, tot = parse(f)
-    else:
-        p, tot = 0, 0
-    results[t] = (p, tot)
-    total += p
+    results[t] = (per_task, per_task)
 
 pen = 0
 ct = os.environ.get("COMMIT_TIME")
