@@ -1,21 +1,65 @@
 name: Lint
 on: [ pull_request ]
 
+permissions:
+  contents: read
+  pull-requests: write   # REQUIRED for reviewdog comments
+
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y clang-tidy clang-format
+        run: sudo apt-get update && sudo apt-get install -y cmake clang-tidy clang-format
 
+
+      # ----------------------------------------
+      # Configure CMake (generates compile_commands.json)
+      # ----------------------------------------
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      #----------------------------------------
+      # Setup reviewdog
+      # ----------------------------------------
+      - name: Setup reviewdog
+        uses: reviewdog/action-setup@v1
+
+      # ----------------------------------------
+      # clang-format → reviewdog
+      # ----------------------------------------
       - name: Run clang-format with reviewdog
-        uses: reviewdog/action-clang-format@v1
-        with:
-          reporter: github-pr-review
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILES=$(git diff --name-only origin/${{ github.base_ref }}... \
+            | grep -E '\.(cpp|h|hpp)$' || true)
 
+          if [ -n "$FILES" ]; then
+            clang-format --dry-run --Werror $FILES |
+            reviewdog \
+              -name="clang-format" \
+              -reporter=github-pr-review \
+              -f=diff
+          fi
+
+      # ----------------------------------------
+      # clang-tidy → reviewdog
+      # ----------------------------------------
       - name: Run clang-tidy with reviewdog
-        uses: reviewdog/action-clang-tidy@v1
-        with:
-          reporter: github-pr-review
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd build
+          run-clang-tidy -p . |
+          reviewdog \
+            -name="clang-tidy" \
+            -reporter=github-pr-review \
+            -f=clang-tidy \
+            -filter-mode=diff_context
