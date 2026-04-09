@@ -1,7 +1,7 @@
 #include "core.hpp"
 #include <gtest/gtest.h>
 
-TEST( Task3, A )
+TEST( Task3, ItMustBeReplaced )
 {
-    EXPECT_EQ( add( 2, 2 ), 4 );
+    EXPECT_EQ( 0 + 4, 4 );
 }

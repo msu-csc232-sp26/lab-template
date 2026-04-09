@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(DSA_Template LANGUAGES CXX)
+project(lab-template LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,12 +14,12 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(googletest)
 
-# ✅ Enable testing & load GoogleTest ONCE, globally
+# Enable testing & load GoogleTest ONCE, globally
 enable_testing()
 include(GoogleTest)
 
-add_library(core src/main.cpp)
-target_include_directories(core PUBLIC include)
+add_library(core INTERFACE)
+target_include_directories(core INTERFACE include)
 
 function(add_task_test task_name)
     add_executable(${task_name}
@@ -30,7 +30,7 @@ function(add_task_test task_name)
             GTest::gtest_main
             core
     )
-    # ✅ Reliable test discovery
+    # Reliable test discovery
     gtest_discover_tests(${task_name})
 endfunction()
 
