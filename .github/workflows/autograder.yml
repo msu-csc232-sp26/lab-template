@@ -1,5 +1,5 @@
 name: Auto Grader
-on: [push]
+on: [ push ]
 
 jobs:
   grade:
@@ -15,7 +15,7 @@ jobs:
           key: ${{ runner.os }}-cmake-${{ hashFiles('CMakeLists.txt') }}
 
       - name: Configure
-        run: cmake -S . -B build
+        run: cmake -S . -B build -DBUILD_DEMO=OFF
 
       - name: Build
         run: cmake --build build -j 2
