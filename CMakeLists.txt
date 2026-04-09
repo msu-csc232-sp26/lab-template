@@ -19,7 +19,7 @@ enable_testing()
 include(GoogleTest)
 
 add_library(core INTERFACE)
-target_include_directories(core INTERFACE include)
+target_include_directories(core INTERFACE include src)
 
 function(add_task_test task_name)
     add_executable(${task_name}

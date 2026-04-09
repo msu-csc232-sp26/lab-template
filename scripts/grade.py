@@ -80,9 +80,8 @@ commit_time = os.environ.get("COMMIT_TIME")
 
 if commit_time:
     due_dt = datetime.datetime.fromisoformat(due).replace(tzinfo=datetime.timezone.utc)
-    commit_dt = datetime.datetime.fromisoformat(
-        commit_time.replace("Z", "")
-    ).replace(tzinfo=datetime.timezone.utc)
+    commit_dt = (datetime.datetime.fromisoformat(commit_time.replace("Z", ""))
+                 .replace(tzinfo=datetime.timezone.utc))
 
     hours_late = (commit_dt - due_dt).total_seconds() / 3600
 
@@ -111,8 +110,9 @@ with open(summary_path, "a") as f:
         pts = results[task]["points"]
         pct = int((p / t) * 100) if t else 0
         f.write(f"| {task} | {p} | {t} | {pts} | {pct} |\n")
-
-    f.write(f"\nLate Penalty: -{penalty}\n")
+        
+    f.write(f"\nLate Penalty: {penalty}\n")
+    f.write(f"\nFinal Score ({total_points} - {penalty}):  {final_score}")
     f.write(f"\nFinal Grade: {final_score}/{max_points}\n")
 
 print(f"{final_score}/{max_points}")

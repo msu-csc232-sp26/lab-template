@@ -3,5 +3,6 @@
 
 TEST( Task1, ItMustBeReplaced )
 {
-    EXPECT_EQ( 2 + 2, 4 );
+    const Cell< int > base;
+    EXPECT_EQ( base.get_item( ), int{ } );
 }
