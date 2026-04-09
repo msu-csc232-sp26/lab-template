@@ -1,7 +1,9 @@
 #include "core.hpp"
 #include <gtest/gtest.h>
+#include <string>
 
 TEST( Task3, ItMustBeReplaced )
 {
-    EXPECT_EQ( 0 + 4, 4 );
+    const Cell< std::string > base;
+    EXPECT_EQ( base.get_item( ), std::string{ } );
 }
