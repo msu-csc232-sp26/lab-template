@@ -1,4 +1,137 @@
-Checks: '-*,bugprone-*,-bugprone-suspicious-include,clang-analyzer-*,cppcoreguidelines-*,-cppcoreguidelines-special-member-functions,-cppcoreguidelines-avoid-c-arrays,-cppcoreguidelines-pro-bounds-array-to-pointer-decay,-cppcoreguidelines-owning-memory,-cppcoreguidelines-pro-bounds-pointer-arithmetic,modernize-*,-modernize-avoid-c-arrays,readability-*'
+# ==============================================================
+# clang-tidy configuration for CSC232: Data Structures
+#
+# Purpose:
+#   This configuration is intended to HELP you learn, not to
+#   punish you. Warnings are meant to highlight:
+#
+#   - Common logic mistakes
+#   - Unsafe or error-prone code patterns
+#   - Opportunities to write clearer, more modern C++
+#
+#   A clang-tidy warning does NOT necessarily mean your program
+#   is "wrong" or will not run. Many warnings are discussion
+#   points or suggestions for improvement.
+#
+#   If you are unsure about a warning, ask!
+# ==============================================================
+
+Checks: '
+  -*,
+
+  # --------------------------------------------------------------
+  # bugprone:
+  #   Detects common mistakes made by programmers, especially
+  #   beginners (copy/paste errors, misleading indentation, etc.)
+  # --------------------------------------------------------------
+  bugprone-*,
+  -bugprone-suspicious-include,
+
+  # --------------------------------------------------------------
+  # clang-analyzer:
+  #   Performs deeper analysis to catch real bugs such as:
+  #     - Null pointer dereferences
+  #     - Use-after-free
+  #     - Dead or unreachable code
+  #
+  #   These warnings are important even if your code "seems to work".
+  # --------------------------------------------------------------
+  clang-analyzer-*,
+
+  # --------------------------------------------------------------
+  # cppcoreguidelines:
+  #   A large collection of best practices from the C++ Core Guidelines.
+  #
+  #   Some checks are DISABLED because they conflict with course goals.
+  #   In this course, we intentionally allow arrays, pointers,
+  #   and low-level reasoning.
+  # --------------------------------------------------------------
+  cppcoreguidelines-*,
+
+  # The Rule of Five is beyond the scope of this course
+  -cppcoreguidelines-special-member-functions,
+
+  # Arrays are a core part of data structures
+  -cppcoreguidelines-avoid-c-arrays,
+
+  # Learning pointer decay is intentional
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+
+  # Explicit memory ownership models come later
+  -cppcoreguidelines-owning-memory,
+
+  # Pointer arithmetic is permitted for learning purposes
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+
+  # --------------------------------------------------------------
+  # modernize:
+  #   Encourages modern C++ constructs (C++17+), such as:
+  #     - nullptr instead of NULL
+  #     - range-based for loops
+  #     - using instead of typedef
+  # --------------------------------------------------------------
+  modernize-*,
+
+  # We still allow raw arrays in this course
+  -modernize-avoid-c-arrays,
+
+  # --------------------------------------------------------------
+  # readability:
+  #   Focuses on code clarity and naming.
+  #
+  #   These checks may make suggestions even when code works.
+  #   Treat them as style and clarity feedback.
+  # --------------------------------------------------------------
+  readability-*,
+
+  # Magic numbers are common in early data structure examples
+  -readability-magic-numbers,
+
+  # Early algorithms can be complex by design
+  -readability-function-cognitive-complexity
+'
+
+# --------------------------------------------------------------
+# Check Options
+# --------------------------------------------------------------
+
 CheckOptions:
+  # Macros must be ALL_CAPS
   - key: cppcoreguidelines-macro-usage.CheckCapsOnly
     value: true
+
+  # Variables and functions
+  - key: readability-identifier-naming.VariableCase
+    value: snake_case
+
+  - key: readability-identifier-naming.FunctionCase
+    value: snake_case
+
+  # Types
+  - key: readability-identifier-naming.ClassCase
+    value: PascalCase
+
+  - key: readability-identifier-naming.StructCase
+    value: PascalCase
+
+  # Namespaces
+  - key: readability-identifier-naming.NamespaceCase
+    value: snake_case
+
+  # Enum classes
+  - key: readability-identifier-naming.EnumCase
+    value: PascalCase
+
+  - key: readability-identifier-naming.EnumConstantCase
+    value: PascalCase
+
+  # Data members
+  - key: readability-identifier-naming.MemberCase
+    value: snake_case
+
+  - key: readability-identifier-naming.MemberSuffix
+    value: _
+
+  # Template parameters
+  - key: readability-identifier-naming.TemplateParameterCase
+    value: PascalCase
